@@ -430,7 +430,7 @@ public class SettingsActivity extends Activity {
         city.setHintTextColor(MUTED);
         where.addView(city);
         TextView status = label(Weather.hasData(this) ? "Updated" : "No weather yet", 13, MUTED);
-        TextView save = button("Save city and update", ACCENT);
+        TextView save = button("Save city and update", ACCENT, 14);
         save.setOnClickListener(v -> {
             String name = city.getText().toString().trim();
             if (name.isEmpty()) return;
