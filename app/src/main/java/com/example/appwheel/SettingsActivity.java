@@ -410,7 +410,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void nowBarPage() {
-        LinearLayout look = card("Now bar");
+        LinearLayout look = card("Weather bar");
         FrameLayout stage = new FrameLayout(this);
         nowStage = stage;
         GradientDrawable wall = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
@@ -418,12 +418,55 @@ public class SettingsActivity extends Activity {
         wall.setCornerRadius(px(18));
         stage.setBackground(wall);
         stage.setPadding(px(12), px(14), px(12), px(14));
-        stage.addView(NowBarWidget.build(this).apply(getApplicationContext(), stage),
-                new FrameLayout.LayoutParams(-1, px(64)));
-        look.addView(stage, margins(-1, -2, 0, 0, 0, 6));
-        slider(look, "Opacity", N.NOW_OPACITY, 0, 100, "%");
-        look.addView(label("Opacity changes the bar's background only. Add it with the Add button "
-                + "below, then resize it on the home screen if you like.", 13, MUTED));
+        look.addView(stage, margins(-1, px(92), 0, 0, 0, 6));
+        paintNowBar();
+
+        LinearLayout where = card("City");
+        EditText city = new EditText(this);
+        city.setHint("Type a city, e.g. Damascus");
+        city.setText(Prefs.of(this).getString(Weather.CITY, ""));
+        city.setSingleLine(true);
+        city.setTextColor(WHITE);
+        city.setHintTextColor(MUTED);
+        where.addView(city);
+        TextView status = label(Weather.hasData(this) ? "Updated" : "No weather yet", 13, MUTED);
+        TextView save = button("Save city and update", ACCENT);
+        save.setOnClickListener(v -> {
+            String name = city.getText().toString().trim();
+            if (name.isEmpty()) return;
+            status.setText("Searching…");
+            new Thread(() -> {
+                String found = Weather.setCity(this, name);
+                boolean ok = found != null && Weather.refresh(this);
+                runOnUiThread(() -> {
+                    status.setText(found == null ? "City not found or no internet"
+                            : ok ? "Showing " + found : "Saved " + found + ", but the weather could not load");
+                    if (found != null) city.setText(found);
+                    paintNowBar();
+                    NowBarWidget.refreshAll(this);
+                });
+            }).start();
+        });
+        where.addView(save, margins(-1, px(46), 0, 8, 0, 4));
+        where.addView(status);
+        where.addView(label("Weather comes from Open-Meteo and needs internet. It refreshes about "
+                + "every 30 minutes, and when you tap the bar.", 13, MUTED), margins(-1, -2, 0, 6, 0, 0));
+
+        LinearLayout style = card("Look");
+        style.addView(label("Height", 15, WHITE));
+        choice(style, N.NOW_HEIGHT, new String[] {"Slim", "Medium", "Tall"}, null);
+        style.addView(label("Temperature", 15, WHITE), margins(-1, -2, 0, 10, 0, 0));
+        choice(style, N.NOW_UNIT, new String[] {"°C", "°F"}, null);
+        slider(style, "Opacity", N.NOW_OPACITY, 0, 100, "%");
+        style.addView(label("The color and icon follow the weather and the time of day.", 13, MUTED),
+                margins(-1, -2, 0, 6, 0, 0));
+    }
+
+    private void paintNowBar() {
+        if (nowStage == null) return;
+        nowStage.removeAllViews();
+        nowStage.addView(NowBarWidget.build(this).apply(getApplicationContext(), nowStage),
+                new FrameLayout.LayoutParams(-1, -1));
     }
 
     private void appsPage() {
@@ -472,12 +515,7 @@ public class SettingsActivity extends Activity {
     private void apply(N key, int value) {
         Prefs.set(this, key, value);
         render();
-        if (key == N.NOW_OPACITY && nowStage != null) {
-            // repaint the preview in place so a slider being dragged is not rebuilt
-            nowStage.removeAllViews();
-            nowStage.addView(NowBarWidget.build(this).apply(getApplicationContext(), nowStage),
-                    new FrameLayout.LayoutParams(-1, px(64)));
-        }
+        if (tab == 5) paintNowBar();
     }
 
     private void animateChanges() {
