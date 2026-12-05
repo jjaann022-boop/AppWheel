@@ -15,7 +15,8 @@ final class Prefs {
         SORT(0), SPIN(100), DIM(20),
         LABELS(1), BOLD(0), HAPTIC(1),
         BTN_ARROWS(1), BTN_WHEEL(1), BTN_REFRESH(0), BTN_SETTINGS(1),
-        ICON_STYLE(0), NOW_OPACITY(100), NOW_HEIGHT(1), NOW_UNIT(0),
+        ICON_STYLE(0), NOW_OPACITY(100), NOW_UNIT(0), NOW_UP(0), NOW_DOWN(14), NOW_LEFT(0), NOW_RIGHT(0),
+        NOW_THICK(52), NOW_LEN(92),
         POSITION(0);
 
         final int fallback;

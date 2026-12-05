@@ -40,7 +40,6 @@ public class SettingsActivity extends Activity {
     private List<Apps.App> all = new ArrayList<>();
     private List<Apps.App> shown = new ArrayList<>();
     private int tab;
-    private FrameLayout nowStage;
     private int iconFamily = -1;
     private float dp;
 
@@ -64,7 +63,7 @@ public class SettingsActivity extends Activity {
 
         page.addView(buildPreview(), margins(-1, px(260), 16, 0, 16, 10));
 
-        LinearLayout tabs = pills(new String[] {"Layout", "Icons", "Style", "Widget", "Apps", "Now bar"}, tab, i -> {
+        LinearLayout tabs = pills(new String[] {"Layout", "Icons", "Style", "Widget", "Apps"}, tab, i -> {
             if (i == tab) return;
             int direction = i > tab ? 1 : -1;
             tab = i;
@@ -111,14 +110,12 @@ public class SettingsActivity extends Activity {
     @Override protected void onPause() {
         super.onPause();
         AppListWidget.refreshAll(this);
-        NowBarWidget.refreshAll(this);
     }
 
     private void addWidget() {
         AppWidgetManager m = AppWidgetManager.getInstance(this);
-        Class<?> which = tab == 5 ? NowBarWidget.class : AppListWidget.class;
         boolean asked = m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(
-                new ComponentName(this, which), null, null);
+                new ComponentName(this, AppListWidget.class), null, null);
         if (!asked) Toast.makeText(this, R.string.add_by_hand, Toast.LENGTH_LONG).show();
     }
 
@@ -227,8 +224,7 @@ public class SettingsActivity extends Activity {
         else if (tab == 1) iconsPage();
         else if (tab == 2) stylePage();
         else if (tab == 3) widgetPage();
-        else if (tab == 4) appsPage();
-        else nowBarPage();
+        else appsPage();
     }
 
     private void layoutPage() {
@@ -409,66 +405,6 @@ public class SettingsActivity extends Activity {
         form.addView(reset, margins(-1, px(48), 0, 14, 0, 0));
     }
 
-    private void nowBarPage() {
-        LinearLayout look = card("Weather bar");
-        FrameLayout stage = new FrameLayout(this);
-        nowStage = stage;
-        GradientDrawable wall = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {0xFF6B5A66, 0xFFB39485});
-        wall.setCornerRadius(px(18));
-        stage.setBackground(wall);
-        stage.setPadding(px(12), px(14), px(12), px(14));
-        look.addView(stage, margins(-1, px(92), 0, 0, 0, 6));
-        paintNowBar();
-
-        LinearLayout where = card("City");
-        EditText city = new EditText(this);
-        city.setHint("Type a city, e.g. Damascus");
-        city.setText(Prefs.of(this).getString(Weather.CITY, ""));
-        city.setSingleLine(true);
-        city.setTextColor(WHITE);
-        city.setHintTextColor(MUTED);
-        where.addView(city);
-        TextView status = label(Weather.hasData(this) ? "Updated" : "No weather yet", 13, MUTED);
-        TextView save = button("Save city and update", ACCENT, 14);
-        save.setOnClickListener(v -> {
-            String name = city.getText().toString().trim();
-            if (name.isEmpty()) return;
-            status.setText("Searching…");
-            new Thread(() -> {
-                String found = Weather.setCity(this, name);
-                boolean ok = found != null && Weather.refresh(this);
-                runOnUiThread(() -> {
-                    status.setText(found == null ? "City not found or no internet"
-                            : ok ? "Showing " + found : "Saved " + found + ", but the weather could not load");
-                    if (found != null) city.setText(found);
-                    paintNowBar();
-                    NowBarWidget.refreshAll(this);
-                });
-            }).start();
-        });
-        where.addView(save, margins(-1, px(46), 0, 8, 0, 4));
-        where.addView(status);
-        where.addView(label("Weather comes from Open-Meteo and needs internet. It refreshes about "
-                + "every 30 minutes, and when you tap the bar.", 13, MUTED), margins(-1, -2, 0, 6, 0, 0));
-
-        LinearLayout style = card("Look");
-        style.addView(label("Height", 15, WHITE));
-        choice(style, N.NOW_HEIGHT, new String[] {"Slim", "Medium", "Tall"}, null);
-        style.addView(label("Temperature", 15, WHITE), margins(-1, -2, 0, 10, 0, 0));
-        choice(style, N.NOW_UNIT, new String[] {"°C", "°F"}, null);
-        slider(style, "Opacity", N.NOW_OPACITY, 0, 100, "%");
-        style.addView(label("The color and icon follow the weather and the time of day.", 13, MUTED),
-                margins(-1, -2, 0, 6, 0, 0));
-    }
-
-    private void paintNowBar() {
-        if (nowStage == null) return;
-        nowStage.removeAllViews();
-        nowStage.addView(NowBarWidget.build(this).apply(getApplicationContext(), nowStage),
-                new FrameLayout.LayoutParams(-1, -1));
-    }
-
     private void appsPage() {
         choice(card("Order"), N.SORT, new String[] {"A – Z", "Z – A", "Newest"}, i -> reloadApps());
         LinearLayout list = card("Choose which apps appear");
@@ -515,7 +451,6 @@ public class SettingsActivity extends Activity {
     private void apply(N key, int value) {
         Prefs.set(this, key, value);
         render();
-        if (tab == 5) paintNowBar();
     }
 
     private void animateChanges() {

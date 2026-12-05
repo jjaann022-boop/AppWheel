@@ -3,7 +3,7 @@
     android:minWidth="250dp" android:minHeight="40dp"
     android:minResizeWidth="160dp" android:minResizeHeight="40dp"
     android:targetCellWidth="4" android:targetCellHeight="1"
-    android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
-    android:initialLayout="@layout/now_bar_medium" android:previewLayout="@layout/now_bar_medium"
+    android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen|keyguard"
+    android:initialLayout="@layout/now_bar" android:previewLayout="@layout/now_bar"
     android:description="@string/now_description"
     android:updatePeriodMillis="1800000" />

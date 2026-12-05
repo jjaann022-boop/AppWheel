@@ -15,6 +15,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".NowBarActivity" android:exported="true"
+            android:label="Weather Bar" android:icon="@drawable/ic_weather"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity android:name=".WheelActivity" android:exported="false"
             android:theme="@style/Overlay" android:excludeFromRecents="true"
             android:taskAffinity="" android:launchMode="singleTask" />
