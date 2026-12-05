@@ -40,6 +40,7 @@ public class SettingsActivity extends Activity {
     private List<Apps.App> all = new ArrayList<>();
     private List<Apps.App> shown = new ArrayList<>();
     private int tab;
+    private FrameLayout nowStage;
     private int iconFamily = -1;
     private float dp;
 
@@ -63,7 +64,7 @@ public class SettingsActivity extends Activity {
 
         page.addView(buildPreview(), margins(-1, px(260), 16, 0, 16, 10));
 
-        LinearLayout tabs = pills(new String[] {"Layout", "Icons", "Style", "Widget", "Apps"}, tab, i -> {
+        LinearLayout tabs = pills(new String[] {"Layout", "Icons", "Style", "Widget", "Apps", "Now bar"}, tab, i -> {
             if (i == tab) return;
             int direction = i > tab ? 1 : -1;
             tab = i;
@@ -110,12 +111,14 @@ public class SettingsActivity extends Activity {
     @Override protected void onPause() {
         super.onPause();
         AppListWidget.refreshAll(this);
+        NowBarWidget.refreshAll(this);
     }
 
     private void addWidget() {
         AppWidgetManager m = AppWidgetManager.getInstance(this);
+        Class<?> which = tab == 5 ? NowBarWidget.class : AppListWidget.class;
         boolean asked = m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(
-                new ComponentName(this, AppListWidget.class), null, null);
+                new ComponentName(this, which), null, null);
         if (!asked) Toast.makeText(this, R.string.add_by_hand, Toast.LENGTH_LONG).show();
     }
 
@@ -224,7 +227,8 @@ public class SettingsActivity extends Activity {
         else if (tab == 1) iconsPage();
         else if (tab == 2) stylePage();
         else if (tab == 3) widgetPage();
-        else appsPage();
+        else if (tab == 4) appsPage();
+        else nowBarPage();
     }
 
     private void layoutPage() {
@@ -405,6 +409,23 @@ public class SettingsActivity extends Activity {
         form.addView(reset, margins(-1, px(48), 0, 14, 0, 0));
     }
 
+    private void nowBarPage() {
+        LinearLayout look = card("Now bar");
+        FrameLayout stage = new FrameLayout(this);
+        nowStage = stage;
+        GradientDrawable wall = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[] {0xFF6B5A66, 0xFFB39485});
+        wall.setCornerRadius(px(18));
+        stage.setBackground(wall);
+        stage.setPadding(px(12), px(14), px(12), px(14));
+        stage.addView(NowBarWidget.build(this).apply(getApplicationContext(), stage),
+                new FrameLayout.LayoutParams(-1, px(64)));
+        look.addView(stage, margins(-1, -2, 0, 0, 0, 6));
+        slider(look, "Opacity", N.NOW_OPACITY, 0, 100, "%");
+        look.addView(label("Opacity changes the bar's background only. Add it with the Add button "
+                + "below, then resize it on the home screen if you like.", 13, MUTED));
+    }
+
     private void appsPage() {
         choice(card("Order"), N.SORT, new String[] {"A – Z", "Z – A", "Newest"}, i -> reloadApps());
         LinearLayout list = card("Choose which apps appear");
@@ -451,6 +472,12 @@ public class SettingsActivity extends Activity {
     private void apply(N key, int value) {
         Prefs.set(this, key, value);
         render();
+        if (key == N.NOW_OPACITY && nowStage != null) {
+            // repaint the preview in place so a slider being dragged is not rebuilt
+            nowStage.removeAllViews();
+            nowStage.addView(NowBarWidget.build(this).apply(getApplicationContext(), nowStage),
+                    new FrameLayout.LayoutParams(-1, px(64)));
+        }
     }
 
     private void animateChanges() {
